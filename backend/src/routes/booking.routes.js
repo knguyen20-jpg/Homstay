@@ -6,7 +6,7 @@ const router = Router()
 
 router.use(authenticate)
 
-router.post('/', bookingController.createBooking)
+router.post('/', authorize('customer'), bookingController.createBooking)
 router.get('/my', bookingController.getMyBookings)
 router.get('/', authorize('admin', 'staff'), bookingController.getAllBookings)
 router.get('/:id', bookingController.getBookingDetail)
@@ -14,5 +14,6 @@ router.patch('/:id/cancel', bookingController.cancelBooking)
 router.patch('/:id/status', authorize('admin', 'staff'), bookingController.updateBookingStatus)
 router.post('/:id/payment', bookingController.updateBookingPayment)
 router.patch('/:id/payment', authorize('admin', 'staff'), bookingController.updateBookingPayment)
+router.post('/:id/services', bookingController.addBookingServices)
 
 export default router

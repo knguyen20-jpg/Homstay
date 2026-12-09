@@ -14,15 +14,15 @@ export default function Intro() {
           <p className="eyebrow">Giới thiệu</p>
           <h2>Ở được, chứ không chỉ đẹp.</h2>
           <p>
-            Mộc Stay gom những căn nhỏ do chủ nhà chăm. Chúng tôi giữ số phòng ít, mô tả đúng những gì có trong nhà, và để bạn xem rõ giá, sức chứa, tiện nghi trước khi quyết định.
+            Homestay Nhà Bống gom những căn nhỏ do chủ nhà chăm. Chúng tôi giữ số phòng ít, mô tả đúng những gì có trong nhà, và để bạn xem rõ giá, sức chứa, tiện nghi trước khi quyết định.
           </p>
           <p>
             Không gian nghiêng về gỗ, vải thô và tường sáng. Đủ gần phố hoặc biển để đi bộ, đủ lùi vào trong để đóng cửa lại.
           </p>
           <ul>
-            <li>Bốn homestay, mỗi nơi một nhịp sống riêng.</li>
-            <li>Phòng ghi rõ sức chứa và giá một đêm.</li>
-            <li>Đặt chỗ trên website sẽ nối máy chủ ở bước sau.</li>
+            <li>Nhiều homestay chọn lọc, mỗi nơi một nhịp sống riêng.</li>
+            <li>Phòng ghi rõ sức chứa, lịch trống và giá một đêm.</li>
+            <li>Đặt phòng trực tuyến, chọn dịch vụ đi kèm và thanh toán VietQR hoặc tiền mặt linh hoạt.</li>
           </ul>
         </div>
       </div>

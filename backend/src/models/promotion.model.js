@@ -10,6 +10,16 @@ export async function findAll() {
   return rows
 }
 
+export async function findActive() {
+  const { rows } = await query(
+    `SELECT promotion_id, code, discount, start_date, end_date
+     FROM promotions
+     WHERE CURRENT_DATE BETWEEN start_date AND end_date
+     ORDER BY discount DESC, promotion_id DESC`,
+  )
+  return rows
+}
+
 export async function findByCode(code) {
   const { rows } = await query(
     `SELECT promotion_id, code, discount, start_date, end_date,

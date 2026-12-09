@@ -50,6 +50,14 @@ export function paymentStatusLabel(status) {
   return labels[status] ?? status
 }
 
+export function todayIsoDate() {
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
 export function nightsBetween(checkIn, checkOut) {
   if (!checkIn || !checkOut) return 0
   const start = new Date(`${checkIn}T00:00:00`)

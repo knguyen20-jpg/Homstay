@@ -1,8 +1,7 @@
 .hero {
   position: relative;
-  min-height: 640px;
-  height: calc(100vh - var(--header));
-  max-height: 860px;
+  min-height: 660px;
+  padding-top: 84px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -25,7 +24,7 @@
 
 .hero-shade {
   background:
-    linear-gradient(180deg, rgba(36, 28, 23, 0.18) 0%, rgba(36, 28, 23, 0.22) 40%, rgba(36, 28, 23, 0.78) 100%);
+    linear-gradient(180deg, rgba(36, 28, 23, 0.2) 0%, rgba(36, 28, 23, 0.28) 38%, rgba(36, 28, 23, 0.84) 100%);
 }
 
 .hero-copy,
@@ -35,8 +34,7 @@
 }
 
 .hero-copy {
-  padding-bottom: 28px;
-  max-width: 760px;
+  padding-bottom: 24px;
 }
 
 .hero-kicker {
@@ -49,33 +47,78 @@
 .hero h1 {
   max-width: 18ch;
   font-family: var(--serif);
-  font-size: clamp(2.7rem, 6vw, 5.3rem);
+  font-size: clamp(2.5rem, 5.5vw, 4.9rem);
   font-weight: 500;
   line-height: 1.02;
   letter-spacing: -0.03em;
 }
 
 .hero-lead {
-  max-width: 520px;
-  margin-top: 18px;
+  max-width: 540px;
+  margin-top: 16px;
   color: rgba(246, 241, 234, 0.88);
   font-weight: 300;
-  font-size: 1.05rem;
+  font-size: 1.02rem;
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 28px;
+  margin-top: 22px;
+}
+
+.hero-search {
+  margin-top: 24px;
+  padding: 12px;
+  border-radius: 18px;
+  background: rgba(246, 241, 234, 0.96);
+  color: var(--ink);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 18px 40px rgba(24, 18, 14, 0.22);
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr 0.9fr auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.hero-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hero-field span {
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.hero-field select,
+.hero-field input {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+
+.hero-search-btn {
+  min-height: 42px;
+  padding: 0 22px;
+  white-space: nowrap;
 }
 
 .hero-strip {
   display: grid;
   grid-template-columns: repeat(3, max-content);
-  gap: 28px 48px;
-  margin-bottom: 28px;
-  padding-top: 18px;
+  gap: 24px 48px;
+  margin-bottom: 24px;
+  padding-top: 16px;
   border-top: 1px solid rgba(246, 241, 234, 0.28);
 }
 
@@ -93,18 +136,32 @@
   color: white;
 }
 
+@media (max-width: 920px) {
+  .hero-search {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .hero-search-btn {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (max-width: 720px) {
   .hero {
     min-height: 560px;
-    height: auto;
+    padding-top: 40px;
   }
 
   .hero-copy {
-    padding-top: 120px;
+    padding-top: 48px;
+  }
+
+  .hero-search {
+    grid-template-columns: 1fr;
   }
 
   .hero-strip {
-    grid-template-columns: 1fr;
-    gap: 14px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
   }
 }

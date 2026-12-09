@@ -1,8 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { authApi } from '../api/authApi.js'
 import { getStoredToken, setStoredToken } from '../api/axiosClient.js'
-
-const AuthContext = createContext(null)
+import { AuthContext } from './useAuth.js'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -29,8 +28,27 @@ export function AuthProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    refreshUser()
-  }, [refreshUser])
+    let active = true
+    const token = getStoredToken()
+    if (!token) return undefined
+
+    authApi
+      .me()
+      .then((res) => {
+        if (active) setUser(res.data?.user || null)
+      })
+      .catch(() => {
+        setStoredToken(null)
+        if (active) setUser(null)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   useEffect(() => {
     function handleUnauthorized() {
@@ -84,12 +102,4 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   )
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext)
-  if (!ctx) {
-    throw new Error('useAuth must be used inside AuthProvider')
-  }
-  return ctx
 }

@@ -60,3 +60,12 @@ export const updateBookingPayment = asyncHandler(async (req, res) => {
     data: booking,
   })
 })
+
+export const addBookingServices = asyncHandler(async (req, res) => {
+  const booking = await bookingService.addBookingServices(req.user, req.params.id, req.body)
+  res.json({
+    success: true,
+    message: 'Đã thêm dịch vụ vào đơn đặt phòng.',
+    data: booking,
+  })
+})

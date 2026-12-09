@@ -1,3 +1,4 @@
+import crypto from 'node:crypto'
 import bcrypt from 'bcrypt'
 import * as userModel from '../models/user.model.js'
 import { AppError } from '../utils/errors.js'
@@ -10,6 +11,19 @@ import {
 } from '../utils/validators.js'
 
 const BCRYPT_ROUNDS = 10
+const RESET_TTL_MS = 10 * 60 * 1000
+const resetCodes = new Map()
+
+function normalizePhoneDigits(value) {
+  return String(value || '').replace(/\D/g, '')
+}
+
+function pruneExpiredResetCodes() {
+  const now = Date.now()
+  for (const [key, entry] of resetCodes.entries()) {
+    if (entry.expiresAt <= now) resetCodes.delete(key)
+  }
+}
 
 function stripPassword(user) {
   const { password, ...safeUser } = user
@@ -69,4 +83,67 @@ export async function login({ email, password }) {
 
 export function logout(authPayload) {
   revokeToken(authPayload)
+}
+
+export async function requestPasswordReset({ email, phone }) {
+  const cleanEmail = validateEmail(email)
+  const cleanPhone = requireNonEmptyString(phone, 'Số điện thoại đã đăng ký', { min: 6, max: 20 })
+
+  const user = await userModel.findByEmailWithPassword(cleanEmail)
+  if (!user || user.status !== 'active') {
+    throw new AppError('Email hoặc số điện thoại đăng ký không khớp.', 400)
+  }
+  if (!user.phone) {
+    throw new AppError(
+      'Tài khoản này chưa có số điện thoại đăng ký, vui lòng liên hệ quản trị viên.',
+      400,
+    )
+  }
+  if (normalizePhoneDigits(cleanPhone) !== normalizePhoneDigits(user.phone)) {
+    throw new AppError('Email hoặc số điện thoại đăng ký không khớp.', 400)
+  }
+
+  pruneExpiredResetCodes()
+  const code = crypto.randomInt(100000, 1000000).toString()
+  resetCodes.set(cleanEmail.toLowerCase(), {
+    code,
+    userId: user.user_id,
+    expiresAt: Date.now() + RESET_TTL_MS,
+    attempts: 0,
+  })
+
+  return {
+    email: user.email,
+    resetCode: code,
+    expiresInMinutes: 10,
+  }
+}
+
+export async function resetPassword({ email, code, newPassword }) {
+  const cleanEmail = validateEmail(email)
+  const cleanCode = requireNonEmptyString(code, 'Mã xác nhận', { min: 4, max: 12 })
+  validatePassword(newPassword)
+
+  pruneExpiredResetCodes()
+  const key = cleanEmail.toLowerCase()
+  const entry = resetCodes.get(key)
+  if (!entry || entry.expiresAt <= Date.now()) {
+    resetCodes.delete(key)
+    throw new AppError('Mã xác nhận đã hết hạn hoặc không tồn tại.', 400)
+  }
+
+  if (entry.code !== cleanCode) {
+    entry.attempts += 1
+    if (entry.attempts >= 5) {
+      resetCodes.delete(key)
+      throw new AppError('Bạn đã nhập sai mã quá nhiều lần, vui lòng yêu cầu mã mới.', 400)
+    }
+    throw new AppError('Mã xác nhận không chính xác.', 400)
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS)
+  await userModel.updatePassword(entry.userId, passwordHash)
+  resetCodes.delete(key)
+
+  return { email: cleanEmail }
 }

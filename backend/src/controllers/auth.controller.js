@@ -33,3 +33,21 @@ export const getMe = asyncHandler(async (req, res) => {
     data: { user: req.user },
   })
 })
+
+export const forgotPassword = asyncHandler(async (req, res) => {
+  const result = await authService.requestPasswordReset(req.body)
+  res.json({
+    success: true,
+    message: 'Đã cấp mã xác nhận đặt lại mật khẩu.',
+    data: result,
+  })
+})
+
+export const resetPassword = asyncHandler(async (req, res) => {
+  const result = await authService.resetPassword(req.body)
+  res.json({
+    success: true,
+    message: 'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.',
+    data: result,
+  })
+})

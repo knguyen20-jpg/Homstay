@@ -6,9 +6,21 @@ import {
   requirePositiveInt,
   validateDateRange,
   validateEnum,
+  validateOptionalImageUrl,
 } from '../utils/validators.js'
 
 const ROOM_STATUSES = ['available', 'booked', 'occupied', 'maintenance']
+const MANUAL_ROOM_STATUSES = ['available', 'maintenance']
+
+function parsePositiveIntList(raw, fieldName) {
+  if (!raw) return undefined
+  const parts = Array.isArray(raw) ? raw : String(raw).split(',')
+  const ids = parts
+    .map((v) => String(v).trim())
+    .filter(Boolean)
+    .map((v) => requirePositiveInt(v, fieldName))
+  return ids.length > 0 ? [...new Set(ids)] : undefined
+}
 
 export async function listRooms(queryParams = {}, currentUser = null) {
   let checkIn
@@ -23,9 +35,17 @@ export async function listRooms(queryParams = {}, currentUser = null) {
   }
 
   const isPrivileged = currentUser && (currentUser.role === 'admin' || currentUser.role === 'staff')
+  const staffId =
+    currentUser?.role === 'staff' && queryParams.assignedOnly === 'true'
+      ? currentUser.user_id
+      : undefined
 
   return roomModel.findAll({
     homestayId: queryParams.homestayId ? requirePositiveInt(queryParams.homestayId, 'homestayId') : undefined,
+    homestayIds: parsePositiveIntList(queryParams.homestayIds, 'homestayIds'),
+    roomIds: parsePositiveIntList(queryParams.roomIds, 'roomIds'),
+    amenityIds: parsePositiveIntList(queryParams.amenityIds, 'amenityIds'),
+    staffId,
     city: queryParams.city,
     type: queryParams.type,
     minPrice: queryParams.minPrice,
@@ -73,7 +93,8 @@ export async function createRoom(actorUser, payload) {
     throw new AppError('Giá phòng phải lớn hơn 0.', 400)
   }
   const capacity = requirePositiveInt(payload.capacity, 'Sức chứa')
-  const status = payload.status ? validateEnum(payload.status, ROOM_STATUSES, 'Trạng thái') : 'available'
+  const imageUrl = validateOptionalImageUrl(payload.imageUrl)
+  const status = payload.status ? validateEnum(payload.status, MANUAL_ROOM_STATUSES, 'Trạng thái') : 'available'
   const amenityIds = Array.isArray(payload.amenityIds)
     ? payload.amenityIds.map((id) => requirePositiveInt(id, 'amenityId'))
     : []
@@ -84,6 +105,7 @@ export async function createRoom(actorUser, payload) {
     roomName,
     price,
     capacity,
+    imageUrl,
     status,
     amenityIds,
   })
@@ -100,6 +122,10 @@ export async function updateRoom(actorUser, roomId, payload) {
     if (!assigned) {
       throw new AppError('Bạn chưa được phân công quản lý homestay này.', 403)
     }
+    const forbiddenFields = ['roomTypeId', 'roomName', 'price', 'capacity', 'imageUrl', 'amenityIds']
+    if (forbiddenFields.some((key) => payload[key] !== undefined)) {
+      throw new AppError('Nhân viên chỉ có quyền cập nhật trạng thái bảo trì của phòng.', 403)
+    }
   }
 
   let price
@@ -110,12 +136,26 @@ export async function updateRoom(actorUser, roomId, payload) {
     }
   }
 
+  let nextStatus
+  if (payload.status !== undefined) {
+    nextStatus = validateEnum(payload.status, MANUAL_ROOM_STATUSES, 'Trạng thái')
+    if (existing.status === 'occupied' && nextStatus !== existing.status) {
+      throw new AppError(
+        'Phòng đang có khách lưu trú, vui lòng xử lý trả phòng ở mục Đơn đặt phòng.',
+        400,
+      )
+    }
+  }
+
+  const hasImageUrl = payload.imageUrl !== undefined
   const updated = await roomModel.update(id, {
     roomTypeId: payload.roomTypeId !== undefined ? requirePositiveInt(payload.roomTypeId, 'roomTypeId') : undefined,
     roomName: payload.roomName !== undefined ? requireNonEmptyString(payload.roomName, 'Tên phòng', { min: 1, max: 60 }) : undefined,
     price,
     capacity: payload.capacity !== undefined ? requirePositiveInt(payload.capacity, 'Sức chứa') : undefined,
-    status: payload.status !== undefined ? validateEnum(payload.status, ROOM_STATUSES, 'Trạng thái') : undefined,
+    hasImageUrl,
+    imageUrl: hasImageUrl ? validateOptionalImageUrl(payload.imageUrl) : undefined,
+    status: nextStatus,
     amenityIds: Array.isArray(payload.amenityIds)
       ? payload.amenityIds.map((aid) => requirePositiveInt(aid, 'amenityId'))
       : undefined,
@@ -135,4 +175,11 @@ export async function getRoomTypes() {
 
 export async function getAmenities() {
   return roomModel.getAmenities()
+}
+
+export async function getBookedDates(roomId) {
+  const id = requirePositiveInt(roomId, 'roomId')
+  const room = await roomModel.findById(id)
+  if (!room) throw new AppError('Không tìm thấy phòng.', 404)
+  return roomModel.getBookedDates(id)
 }

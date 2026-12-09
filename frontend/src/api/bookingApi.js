@@ -9,4 +9,5 @@ export const bookingApi = {
   updateStatus: (id, status) => axiosClient.patch(`/bookings/${id}/status`, { status }),
   pay: (id, payload) => axiosClient.post(`/bookings/${id}/payment`, payload),
   updatePayment: (id, payload) => axiosClient.patch(`/bookings/${id}/payment`, payload),
+  addServices: (id, services) => axiosClient.post(`/bookings/${id}/services`, { services }),
 }

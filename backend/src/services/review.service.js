@@ -17,6 +17,10 @@ export async function listAllReviews() {
   return reviewModel.findAll()
 }
 
+export async function listFeaturedReviews(limit = 6) {
+  return reviewModel.findFeatured(limit)
+}
+
 export async function createReview(customerId, { bookingId, rating, comment }) {
   const bId = requirePositiveInt(bookingId, 'bookingId')
   const numericRating = Number(rating)
@@ -40,6 +44,25 @@ export async function createReview(customerId, { bookingId, rating, comment }) {
 
   const cleanComment = comment ? String(comment).trim() : null
   return reviewModel.create({ bookingId: bId, rating: numericRating, comment: cleanComment })
+}
+
+export async function updateReview(customerId, reviewId, { rating, comment }) {
+  const id = requirePositiveInt(reviewId, 'reviewId')
+  const review = await reviewModel.findById(id)
+  if (!review) throw new AppError('Không tìm thấy đánh giá.', 404)
+
+  const booking = await bookingModel.findById(review.booking_id)
+  if (!booking || booking.customer_id !== customerId) {
+    throw new AppError('Bạn không có quyền sửa đánh giá này.', 403)
+  }
+
+  const numericRating = Number(rating)
+  if (!Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
+    throw new AppError('Điểm đánh giá phải là số nguyên từ 1 đến 5.', 400)
+  }
+
+  const cleanComment = comment ? String(comment).trim() : null
+  return reviewModel.update(id, { rating: numericRating, comment: cleanComment })
 }
 
 export async function deleteReview(actorUser, reviewId) {

@@ -2,6 +2,10 @@ import { query, withTransaction } from '../config/db.js'
 
 export async function findAll({
   homestayId,
+  homestayIds,
+  roomIds,
+  amenityIds,
+  staffId,
   city,
   type,
   minPrice,
@@ -23,6 +27,33 @@ export async function findAll({
   if (homestayId) {
     params.push(homestayId)
     conditions.push(`r.homestay_id = $${params.length}`)
+  }
+
+  if (Array.isArray(homestayIds) && homestayIds.length > 0) {
+    params.push(homestayIds)
+    conditions.push(`r.homestay_id = ANY($${params.length}::int[])`)
+  }
+
+  if (Array.isArray(roomIds) && roomIds.length > 0) {
+    params.push(roomIds)
+    conditions.push(`r.room_id = ANY($${params.length}::int[])`)
+  }
+
+  if (Array.isArray(amenityIds) && amenityIds.length > 0) {
+    params.push(amenityIds)
+    const idx = params.length
+    params.push(amenityIds.length)
+    const lenIdx = params.length
+    conditions.push(
+      `(SELECT COUNT(DISTINCT ra_f.amenity_id) FROM room_amenities ra_f WHERE ra_f.room_id = r.room_id AND ra_f.amenity_id = ANY($${idx}::int[])) = $${lenIdx}`,
+    )
+  }
+
+  if (staffId) {
+    params.push(staffId)
+    conditions.push(
+      `EXISTS (SELECT 1 FROM staff_assignments sa WHERE sa.homestay_id = r.homestay_id AND sa.staff_id = $${params.length})`,
+    )
   }
 
   if (city) {
@@ -81,6 +112,7 @@ export async function findAll({
        r.room_name,
        r.price,
        r.capacity,
+       r.image_url,
        r.status,
        rt.type_name AS room_type,
        rt.description AS room_type_description,
@@ -116,6 +148,7 @@ export async function findById(roomId) {
        r.room_name,
        r.price,
        r.capacity,
+       r.image_url,
        r.status,
        rt.type_name AS room_type,
        rt.description AS room_type_description,
@@ -164,13 +197,13 @@ export async function checkAvailability(roomId, checkIn, checkOut) {
   }
 }
 
-export async function create({ homestayId, roomTypeId, roomName, price, capacity, status = 'available', amenityIds = [] }) {
+export async function create({ homestayId, roomTypeId, roomName, price, capacity, imageUrl = null, status = 'available', amenityIds = [] }) {
   return withTransaction(async (client) => {
     const { rows } = await client.query(
-      `INSERT INTO rooms (homestay_id, room_type_id, room_name, price, capacity, status)
-       VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO rooms (homestay_id, room_type_id, room_name, price, capacity, image_url, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING *`,
-      [homestayId, roomTypeId, roomName, price, capacity, status],
+      [homestayId, roomTypeId, roomName, price, capacity, imageUrl, status],
     )
     const room = rows[0]
 
@@ -187,7 +220,7 @@ export async function create({ homestayId, roomTypeId, roomName, price, capacity
   })
 }
 
-export async function update(roomId, { roomTypeId, roomName, price, capacity, status, amenityIds }) {
+export async function update(roomId, { roomTypeId, roomName, price, capacity, imageUrl, hasImageUrl = false, status, amenityIds }) {
   return withTransaction(async (client) => {
     const { rows } = await client.query(
       `UPDATE rooms
@@ -195,10 +228,11 @@ export async function update(roomId, { roomTypeId, roomName, price, capacity, st
            room_name = COALESCE($3, room_name),
            price = COALESCE($4, price),
            capacity = COALESCE($5, capacity),
-           status = COALESCE($6, status)
+           image_url = CASE WHEN $6::boolean THEN $7 ELSE image_url END,
+           status = COALESCE($8, status)
        WHERE room_id = $1
        RETURNING *`,
-      [roomId, roomTypeId ?? null, roomName ?? null, price ?? null, capacity ?? null, status ?? null],
+      [roomId, roomTypeId ?? null, roomName ?? null, price ?? null, capacity ?? null, hasImageUrl, imageUrl ?? null, status ?? null],
     )
     const room = rows[0]
     if (!room) return null
@@ -231,5 +265,21 @@ export async function getRoomTypes() {
 
 export async function getAmenities() {
   const { rows } = await query('SELECT amenity_id, name FROM amenities ORDER BY amenity_id ASC')
+  return rows
+}
+
+export async function getBookedDates(roomId) {
+  const { rows } = await query(
+    `SELECT
+       LOWER(stay_period)::text AS check_in,
+       UPPER(stay_period)::text AS check_out,
+       status
+     FROM booking_details
+     WHERE room_id = $1
+       AND status IN ('pending', 'confirmed', 'checked_in')
+       AND UPPER(stay_period) >= CURRENT_DATE
+     ORDER BY LOWER(stay_period) ASC`,
+    [roomId],
+  )
   return rows
 }

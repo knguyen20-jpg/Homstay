@@ -25,12 +25,12 @@ export async function findPasswordHashById(userId) {
   return rows[0]?.password || null
 }
 
-export async function create({ email, passwordHash, fullName, phone = null, role = 'customer' }) {
+export async function create({ email, passwordHash, fullName, phone = null, role = 'customer', status = 'active' }) {
   const { rows } = await query(
     `INSERT INTO users (email, password, full_name, phone, role, status)
-     VALUES ($1, $2, $3, $4, $5, 'active')
+     VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING ${SAFE_USER_COLUMNS}`,
-    [email, passwordHash, fullName, phone, role],
+    [email, passwordHash, fullName, phone, role, status],
   )
   return rows[0]
 }
@@ -80,14 +80,31 @@ export async function findAll({ role, status, search } = {}) {
   return rows
 }
 
-export async function updateByAdmin(userId, { role, status }) {
+export async function updateByAdmin(userId, { fullName, email, phone, role, status, passwordHash }) {
   const { rows } = await query(
     `UPDATE users
-     SET role = COALESCE($2, role),
-         status = COALESCE($3, status)
+     SET full_name = COALESCE($2, full_name),
+         email = COALESCE($3, email),
+         phone = $4,
+         role = COALESCE($5, role),
+         status = COALESCE($6, status),
+         password = COALESCE($7, password)
      WHERE user_id = $1
      RETURNING ${SAFE_USER_COLUMNS}`,
-    [userId, role ?? null, status ?? null],
+    [
+      userId,
+      fullName ?? null,
+      email ?? null,
+      phone,
+      role ?? null,
+      status ?? null,
+      passwordHash ?? null,
+    ],
   )
   return rows[0] || null
+}
+
+export async function remove(userId) {
+  const { rowCount } = await query('DELETE FROM users WHERE user_id = $1', [userId])
+  return rowCount > 0
 }

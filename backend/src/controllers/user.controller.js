@@ -49,3 +49,20 @@ export const updateUserByAdmin = asyncHandler(async (req, res) => {
     data: user,
   })
 })
+
+export const createUserByAdmin = asyncHandler(async (req, res) => {
+  const user = await userService.createUserByAdmin(req.body)
+  res.status(201).json({
+    success: true,
+    message: 'Tạo tài khoản người dùng thành công.',
+    data: user,
+  })
+})
+
+export const deleteUserByAdmin = asyncHandler(async (req, res) => {
+  await userService.deleteUserByAdmin(req.params.id, req.user.user_id)
+  res.json({
+    success: true,
+    message: 'Đã xóa người dùng.',
+  })
+})

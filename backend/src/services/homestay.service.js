@@ -2,18 +2,23 @@ import * as homestayModel from '../models/homestay.model.js'
 import * as roomModel from '../models/room.model.js'
 import * as userModel from '../models/user.model.js'
 import { AppError } from '../utils/errors.js'
-import { requireNonEmptyString, requirePositiveInt, validateEnum } from '../utils/validators.js'
+import { requireNonEmptyString, requirePositiveInt, validateEnum, validateOptionalImageUrl } from '../utils/validators.js'
 
 const HOMESTAY_STATUSES = ['active', 'inactive']
 
 export async function listHomestays(queryParams = {}, currentUser = null) {
   const isPrivileged = currentUser && (currentUser.role === 'admin' || currentUser.role === 'staff')
   const includeInactive = isPrivileged && queryParams.includeInactive === 'true'
+  const staffId =
+    currentUser?.role === 'staff' && queryParams.assignedOnly === 'true'
+      ? currentUser.user_id
+      : undefined
   return homestayModel.findAll({
     city: queryParams.city,
     search: queryParams.search,
     status: isPrivileged ? queryParams.status : undefined,
     ownerId: queryParams.ownerId ? requirePositiveInt(queryParams.ownerId, 'ownerId') : undefined,
+    staffId,
     includeInactive,
   })
 }
@@ -34,6 +39,7 @@ export async function createHomestay(actorUser, payload) {
   const city = requireNonEmptyString(payload.city, 'Thành phố', { min: 2, max: 100 })
   const district = payload.district ? String(payload.district).trim() : null
   const description = payload.description ? String(payload.description).trim() : null
+  const imageUrl = validateOptionalImageUrl(payload.imageUrl)
   const status = payload.status ? validateEnum(payload.status, HOMESTAY_STATUSES, 'Trạng thái') : 'active'
 
   const ownerId = payload.ownerId ? requirePositiveInt(payload.ownerId, 'ownerId') : actorUser.user_id
@@ -42,7 +48,7 @@ export async function createHomestay(actorUser, payload) {
     throw new AppError('Chủ sở hữu không tồn tại.', 404)
   }
 
-  return homestayModel.create({ ownerId, name, address, city, district, description, status })
+  return homestayModel.create({ ownerId, name, address, city, district, description, imageUrl, status })
 }
 
 export async function updateHomestay(homestayId, payload) {
@@ -50,12 +56,15 @@ export async function updateHomestay(homestayId, payload) {
   const existing = await homestayModel.findById(id)
   if (!existing) throw new AppError('Không tìm thấy homestay.', 404)
 
+  const hasImageUrl = payload.imageUrl !== undefined
   const data = {
     name: payload.name !== undefined ? requireNonEmptyString(payload.name, 'Tên homestay', { min: 2, max: 150 }) : undefined,
     address: payload.address !== undefined ? requireNonEmptyString(payload.address, 'Địa chỉ', { min: 2, max: 255 }) : undefined,
     city: payload.city !== undefined ? requireNonEmptyString(payload.city, 'Thành phố', { min: 2, max: 100 }) : undefined,
     district: payload.district !== undefined ? (payload.district ? String(payload.district).trim() : null) : undefined,
     description: payload.description !== undefined ? (payload.description ? String(payload.description).trim() : null) : undefined,
+    hasImageUrl,
+    imageUrl: hasImageUrl ? validateOptionalImageUrl(payload.imageUrl) : undefined,
     status: payload.status !== undefined ? validateEnum(payload.status, HOMESTAY_STATUSES, 'Trạng thái') : undefined,
   }
 

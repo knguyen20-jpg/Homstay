@@ -57,7 +57,25 @@ const BOOKING_BASE_SELECT = `
       FROM reviews rv
       WHERE rv.booking_id = b.booking_id
       LIMIT 1
-    ) AS review
+    ) AS review,
+    COALESCE(
+      (
+        SELECT JSONB_AGG(
+          JSONB_BUILD_OBJECT(
+            'booking_service_id', bs.booking_service_id,
+            'service_id', bs.service_id,
+            'name', sv.name,
+            'unit', sv.unit,
+            'quantity', bs.quantity,
+            'price_at_book', bs.price_at_book
+          ) ORDER BY bs.booking_service_id
+        )
+        FROM booking_services bs
+        JOIN services sv ON sv.service_id = bs.service_id
+        WHERE bs.booking_id = b.booking_id
+      ),
+      '[]'::jsonb
+    ) AS services
   FROM bookings b
   JOIN users cu ON cu.user_id = b.customer_id
   JOIN homestays h ON h.homestay_id = b.homestay_id
@@ -66,6 +84,31 @@ const BOOKING_BASE_SELECT = `
   LEFT JOIN rooms r ON r.room_id = bd.room_id
   LEFT JOIN room_types rt ON rt.room_type_id = r.room_type_id
 `
+
+async function resolveValidatedServices(client, services) {
+  if (!services || services.length === 0) return { items: [], total: 0 }
+  const requestedIds = services.map((s) => s.serviceId)
+  const { rows: dbServices } = await client.query(
+    'SELECT service_id, name, price, status FROM services WHERE service_id = ANY($1::int[])',
+    [requestedIds],
+  )
+  const serviceMap = new Map(dbServices.map((s) => [s.service_id, s]))
+
+  let total = 0
+  const items = []
+  for (const item of services) {
+    const svc = serviceMap.get(item.serviceId)
+    if (!svc) throw new AppError('Một hoặc nhiều dịch vụ không tồn tại.', 404)
+    if (svc.status !== 'active') throw new AppError(`Dịch vụ "${svc.name}" hiện tạm ngừng.`, 400)
+    total += Number(svc.price) * item.quantity
+    items.push({
+      serviceId: svc.service_id,
+      quantity: item.quantity,
+      priceAtBook: svc.price,
+    })
+  }
+  return { items, total }
+}
 
 export async function createWithTransaction({
   customerId,
@@ -76,6 +119,7 @@ export async function createWithTransaction({
   guests,
   promotionCode,
   paymentMethod,
+  services = [],
 }) {
   return withTransaction(async (client) => {
     const { rows: roomRows } = await client.query(
@@ -142,7 +186,11 @@ export async function createWithTransaction({
 
     const baseTotal = roomRows.reduce((sum, room) => sum + Number(room.price) * nights, 0)
     const discountRate = promotion ? Number(promotion.discount) : 0
-    const finalTotal = Math.round(baseTotal * (1 - discountRate / 100) * 100) / 100
+    const roomTotalAfterDiscount = Math.round(baseTotal * (1 - discountRate / 100) * 100) / 100
+
+    const { items: serviceRowsToInsert, total: servicesTotal } = await resolveValidatedServices(client, services)
+
+    const finalTotal = Math.round((roomTotalAfterDiscount + servicesTotal) * 100) / 100
 
     const { rows: bookingRows } = await client.query(
       `INSERT INTO bookings (customer_id, homestay_id, promotion_id, check_in, check_out, total_price, status)
@@ -157,6 +205,14 @@ export async function createWithTransaction({
         `INSERT INTO booking_details (booking_id, room_id, price_at_book)
          VALUES ($1, $2, $3)`,
         [bookingId, room.room_id, room.price],
+      )
+    }
+
+    for (const svcItem of serviceRowsToInsert) {
+      await client.query(
+        `INSERT INTO booking_services (booking_id, service_id, quantity, price_at_book)
+         VALUES ($1, $2, $3, $4)`,
+        [bookingId, svcItem.serviceId, svcItem.quantity, svcItem.priceAtBook],
       )
     }
 
@@ -226,13 +282,107 @@ export async function findAll({ status, homestayId, staffId } = {}) {
   return rows
 }
 
-export async function updateStatus(bookingId, status) {
-  const { rows } = await query(
-    `UPDATE bookings
-     SET status = $2
-     WHERE booking_id = $1
-     RETURNING booking_id, status`,
-    [bookingId, status],
+async function syncRoomStatusesForBooking(client, bookingId) {
+  await client.query(
+    `UPDATE rooms r
+     SET status = CASE
+       WHEN r.status = 'maintenance' THEN 'maintenance'
+       WHEN EXISTS (
+         SELECT 1 FROM booking_details bd
+         WHERE bd.room_id = r.room_id AND bd.status = 'checked_in'
+       ) THEN 'occupied'
+       ELSE 'available'
+     END
+     WHERE r.room_id IN (
+       SELECT room_id FROM booking_details WHERE booking_id = $1
+     )`,
+    [bookingId],
   )
-  return rows[0] || null
+}
+
+export async function updateStatus(bookingId, status) {
+  return withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `UPDATE bookings
+       SET status = $2
+       WHERE booking_id = $1
+       RETURNING booking_id, status`,
+      [bookingId, status],
+    )
+    if (rows[0]) {
+      await syncRoomStatusesForBooking(client, bookingId)
+    }
+    return rows[0] || null
+  })
+}
+
+export async function addServicesToBooking(bookingId, services) {
+  return withTransaction(async (client) => {
+    const { items, total: addedTotal } = await resolveValidatedServices(client, services)
+    for (const item of items) {
+      await client.query(
+        `INSERT INTO booking_services (booking_id, service_id, quantity, price_at_book)
+         VALUES ($1, $2, $3, $4)
+         ON CONFLICT (booking_id, service_id)
+         DO UPDATE SET quantity = booking_services.quantity + EXCLUDED.quantity`,
+        [bookingId, item.serviceId, item.quantity, item.priceAtBook],
+      )
+    }
+
+    const { rows: updatedBookings } = await client.query(
+      `UPDATE bookings
+       SET total_price = total_price + $2
+       WHERE booking_id = $1
+       RETURNING total_price`,
+      [bookingId, addedTotal],
+    )
+    const newTotal = updatedBookings[0].total_price
+
+    const { rows: latestPayments } = await client.query(
+      'SELECT payment_id, method, status FROM payments WHERE booking_id = $1 ORDER BY payment_id DESC LIMIT 1',
+      [bookingId],
+    )
+    const latest = latestPayments[0]
+    if (latest && latest.status === 'pending') {
+      await client.query('UPDATE payments SET amount = amount + $2 WHERE payment_id = $1', [latest.payment_id, addedTotal])
+    } else if (latest && latest.status === 'completed' && addedTotal > 0) {
+      await client.query(
+        `INSERT INTO payments (booking_id, amount, method, status)
+         VALUES ($1, $2, $3, 'pending')`,
+        [bookingId, addedTotal, latest.method],
+      )
+    } else if (!latest && addedTotal > 0) {
+      await client.query(
+        `INSERT INTO payments (booking_id, amount, method, status)
+         VALUES ($1, $2, 'cash', 'pending')`,
+        [bookingId, newTotal],
+      )
+    }
+  })
+}
+
+export async function cancelWithPaymentSync(bookingId) {
+  return withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `UPDATE bookings
+       SET status = 'cancelled'
+       WHERE booking_id = $1
+       RETURNING booking_id, status`,
+      [bookingId],
+    )
+    await client.query(
+      `UPDATE payments
+       SET status = CASE
+         WHEN status = 'completed' THEN 'refunded'
+         WHEN status = 'pending' THEN 'failed'
+         ELSE status
+       END
+       WHERE booking_id = $1`,
+      [bookingId],
+    )
+    if (rows[0]) {
+      await syncRoomStatusesForBooking(client, bookingId)
+    }
+    return rows[0] || null
+  })
 }

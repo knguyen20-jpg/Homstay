@@ -85,6 +85,28 @@
   color: var(--ink);
 }
 
+.stat-card-btn {
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.stat-card-btn.is-on {
+  border-color: var(--bark);
+  background: var(--sand);
+}
+
+.ops-search {
+  width: 100%;
+  max-width: 340px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 0.88rem;
+}
+
 .item-list {
   display: grid;
   gap: 14px;
@@ -156,7 +178,179 @@
 }
 
 .btn-sm {
-  min-height: 36px;
-  padding: 0 14px;
-  font-size: 0.88rem;
+  min-height: 30px;
+  padding: 0 11px;
+  font-size: 0.8rem;
 }
+
+.item-actions select,
+.dash-table select {
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--ivory);
+  font-size: 0.8rem;
+}
+
+.check-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.check-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--ivory);
+  font-size: 0.8rem;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.check-pill.is-on {
+  background: var(--sand);
+  border-color: var(--bark);
+  color: var(--bark);
+}
+
+.check-pill span {
+  font-size: inherit;
+  color: inherit;
+}
+
+.check-pill input[type='checkbox'] {
+  width: 13px;
+  height: 13px;
+  min-height: auto;
+  padding: 0;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--bark);
+}
+
+.svc-picker-box {
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--ivory);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.svc-picker-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.svc-picker-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+}
+
+.svc-picker-item.is-on {
+  border-color: var(--bark);
+  background: var(--sand);
+}
+
+.svc-picker-label {
+  cursor: pointer;
+}
+
+.svc-picker-label input[type='checkbox'] {
+  width: 13px;
+  height: 13px;
+  min-height: auto;
+  padding: 0;
+  margin: 0;
+  flex: none;
+  accent-color: var(--bark);
+}
+
+.svc-picker-info {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  line-height: 1.25;
+}
+
+.svc-picker-info strong {
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.svc-picker-info small {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.saved-room-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 18px;
+}
+
+.chart-card {
+  margin-bottom: 22px;
+}
+
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.chart-head h2 {
+  margin-bottom: 0;
+}
+
+.bar-list {
+  display: grid;
+  gap: 10px;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr) 128px;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9rem;
+}
+
+.bar-label {
+  color: var(--muted);
+}
+
+.bar-track {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--sand);
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--bark);
+}
+
+.bar-val {
+  text-align: right;
+  font-weight: 500;
+}
+

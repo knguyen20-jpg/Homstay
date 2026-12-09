@@ -9,6 +9,14 @@ export const listPromotions = asyncHandler(async (req, res) => {
   })
 })
 
+export const listActivePromotions = asyncHandler(async (req, res) => {
+  const promotions = await promotionService.listActivePromotions()
+  res.json({
+    success: true,
+    data: promotions,
+  })
+})
+
 export const validatePromotion = asyncHandler(async (req, res) => {
   const code = req.query.code || req.body?.code
   const promotion = await promotionService.validatePromotionCode(code)

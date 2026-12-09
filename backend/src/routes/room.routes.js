@@ -9,8 +9,9 @@ router.get('/amenities', roomController.getAmenities)
 router.get('/', optionalAuthenticate, roomController.listRooms)
 router.get('/:id', roomController.getRoomDetail)
 router.get('/:id/availability', roomController.checkAvailability)
+router.get('/:id/booked-dates', roomController.getBookedDates)
 
-router.post('/', authenticate, authorize('admin', 'staff'), roomController.createRoom)
+router.post('/', authenticate, authorize('admin'), roomController.createRoom)
 router.put('/:id', authenticate, authorize('admin', 'staff'), roomController.updateRoom)
 router.delete('/:id', authenticate, authorize('admin'), roomController.deleteRoom)
 

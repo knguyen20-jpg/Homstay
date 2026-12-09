@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 
 export default function NotFoundPage() {
   useEffect(() => {
-    document.title = 'Không tìm thấy trang — Mộc Stay'
+    document.title = 'Không tìm thấy trang — Homestay Nhà Bống'
   }, [])
 
   return (

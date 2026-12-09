@@ -5,7 +5,9 @@ export const userApi = {
   updateProfile: (payload) => axiosClient.put('/users/profile', payload),
   changePassword: (payload) => axiosClient.put('/users/password', payload),
   listUsers: (params) => axiosClient.get('/users', { params }),
+  createUserByAdmin: (payload) => axiosClient.post('/users', payload),
   updateUserByAdmin: (id, payload) => axiosClient.patch(`/users/${id}`, payload),
+  deleteUserByAdmin: (id) => axiosClient.delete(`/users/${id}`),
 }
 
 export const adminApi = {

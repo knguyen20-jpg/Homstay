@@ -4,6 +4,7 @@ import { AppError } from '../utils/errors.js'
 import {
   requireNonEmptyString,
   requirePositiveInt,
+  validateEmail,
   validateEnum,
   validateOptionalPhone,
   validatePassword,
@@ -62,8 +63,27 @@ export async function getUserById(userId) {
   return user
 }
 
-export async function updateUserByAdmin(targetUserId, actorUserId, { role, status }) {
+export async function updateUserByAdmin(targetUserId, actorUserId, { fullName, email, phone, role, status, password }) {
   const id = requirePositiveInt(targetUserId, 'userId')
+  const existing = await userModel.findById(id)
+  if (!existing) throw new AppError('Không tìm thấy người dùng.', 404)
+
+  const cleanName = fullName !== undefined
+    ? requireNonEmptyString(fullName, 'Họ và tên', { min: 2, max: 120 })
+    : null
+
+  let cleanEmail = null
+  if (email !== undefined) {
+    cleanEmail = validateEmail(email)
+    if (cleanEmail !== existing.email.toLowerCase()) {
+      const dup = await userModel.findByEmailWithPassword(cleanEmail)
+      if (dup && dup.user_id !== id) {
+        throw new AppError('Email này đã được sử dụng bởi tài khoản khác.', 409)
+      }
+    }
+  }
+
+  const nextPhone = phone !== undefined ? validateOptionalPhone(phone) : existing.phone
   if (role !== undefined) validateEnum(role, ALLOWED_ROLES, 'Vai trò')
   if (status !== undefined) validateEnum(status, ALLOWED_STATUSES, 'Trạng thái')
 
@@ -71,7 +91,65 @@ export async function updateUserByAdmin(targetUserId, actorUserId, { role, statu
     throw new AppError('Không thể tự khóa tài khoản đang đăng nhập.', 400)
   }
 
-  const updated = await userModel.updateByAdmin(id, { role, status })
-  if (!updated) throw new AppError('Không tìm thấy người dùng.', 404)
-  return updated
+  let passwordHash = null
+  if (password !== undefined && password !== '') {
+    validatePassword(password)
+    passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS)
+  }
+
+  return userModel.updateByAdmin(id, {
+    fullName: cleanName,
+    email: cleanEmail,
+    phone: nextPhone,
+    role,
+    status,
+    passwordHash,
+  })
+}
+
+export async function deleteUserByAdmin(targetUserId, actorUserId) {
+  const id = requirePositiveInt(targetUserId, 'userId')
+  if (id === actorUserId) {
+    throw new AppError('Không thể tự xóa tài khoản đang đăng nhập.', 400)
+  }
+  const existing = await userModel.findById(id)
+  if (!existing) throw new AppError('Không tìm thấy người dùng.', 404)
+
+  try {
+    await userModel.remove(id)
+  } catch (err) {
+    if (err.code === '23503') {
+      throw new AppError(
+        'Không thể xóa người dùng đang có đơn đặt phòng hoặc sở hữu homestay; bạn có thể chuyển trạng thái sang "banned".',
+        400,
+      )
+    }
+    throw err
+  }
+}
+
+export async function createUserByAdmin({ fullName, email, phone, password, role = 'staff', status = 'active' }) {
+  if (role !== undefined && role !== 'staff') {
+    throw new AppError('Quản trị viên chỉ được tạo tài khoản nhân viên (staff).', 400)
+  }
+  const cleanName = requireNonEmptyString(fullName, 'Họ và tên', { min: 2, max: 120 })
+  const cleanEmail = validateEmail(email)
+  const cleanPhone = validateOptionalPhone(phone)
+  validatePassword(password)
+  const cleanStatus = validateEnum(status, ALLOWED_STATUSES, 'Trạng thái')
+
+  const existing = await userModel.findByEmailWithPassword(cleanEmail)
+  if (existing) {
+    throw new AppError('Email này đã tồn tại trong hệ thống.', 409)
+  }
+
+  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS)
+  return userModel.create({
+    email: cleanEmail,
+    passwordHash,
+    fullName: cleanName,
+    phone: cleanPhone,
+    role: 'staff',
+    status: cleanStatus,
+  })
 }

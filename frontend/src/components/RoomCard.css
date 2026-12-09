@@ -25,7 +25,7 @@
   transform: scale(1.04);
 }
 
-.room-media span {
+.room-media .room-badge {
   position: absolute;
   top: 14px;
   left: 14px;
@@ -36,6 +36,33 @@
   font-size: 0.78rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.room-fav {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(62, 44, 34, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 252, 248, 0.92);
+  color: var(--bark);
+  font-size: 1rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.room-fav:hover {
+  transform: scale(1.06);
+}
+
+.room-fav.is-on {
+  background: var(--bark);
+  border-color: var(--bark);
+  color: var(--ivory);
 }
 
 .room-body {

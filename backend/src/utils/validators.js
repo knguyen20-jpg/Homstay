@@ -56,9 +56,33 @@ export function validateDateString(value, fieldName = 'Ngày') {
   return value
 }
 
-export function validateDateRange(checkIn, checkOut) {
+export function todayIsoDate() {
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, '0')
+  const d = String(now.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+export function validateOptionalImageUrl(url) {
+  if (url === undefined || url === null || url === '') return null
+  if (typeof url !== 'string') {
+    throw new AppError('Link ảnh không hợp lệ.', 400)
+  }
+  const trimmed = url.trim()
+  if (!trimmed) return null
+  if (trimmed.length > 1000 || !/^https?:\/\/\S+$/i.test(trimmed)) {
+    throw new AppError('Link ảnh phải bắt đầu bằng http:// hoặc https://.', 400)
+  }
+  return trimmed
+}
+
+export function validateDateRange(checkIn, checkOut, { allowPast = true } = {}) {
   const start = validateDateString(checkIn, 'Ngày nhận phòng')
   const end = validateDateString(checkOut, 'Ngày trả phòng')
+  if (!allowPast && start < todayIsoDate()) {
+    throw new AppError('Ngày nhận phòng không được ở trong quá khứ.', 400)
+  }
   if (end <= start) {
     throw new AppError('Ngày trả phòng phải sau ngày nhận phòng.', 400)
   }

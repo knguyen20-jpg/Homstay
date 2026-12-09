@@ -6,6 +6,7 @@ import { errorHandler, notFoundHandler } from './middlewares/error.middleware.js
 import apiRoutes from './routes/index.js'
 
 const app = express()
+app.set('trust proxy', 1)
 
 const allowAnyOrigin = env.corsOrigins.includes('*')
 
@@ -27,7 +28,7 @@ app.use(express.urlencoded({ extended: true }))
 app.get('/', (req, res) => {
   res.json({
     success: true,
-    message: 'Moc Stay Homestay API',
+    message: 'Homestay Nha Bong API',
     health: '/api/health',
   })
 })

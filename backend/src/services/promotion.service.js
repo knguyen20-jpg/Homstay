@@ -6,6 +6,10 @@ export async function listPromotions() {
   return promotionModel.findAll()
 }
 
+export async function listActivePromotions() {
+  return promotionModel.findActive()
+}
+
 export async function validatePromotionCode(code) {
   const cleanCode = requireNonEmptyString(code, 'Mã khuyến mãi', { min: 2, max: 30 })
   const promo = await promotionModel.findByCode(cleanCode)

@@ -25,11 +25,28 @@ export const listAllReviews = asyncHandler(async (req, res) => {
   })
 })
 
+export const listFeaturedReviews = asyncHandler(async (req, res) => {
+  const reviews = await reviewService.listFeaturedReviews(6)
+  res.json({
+    success: true,
+    data: reviews,
+  })
+})
+
 export const createReview = asyncHandler(async (req, res) => {
   const review = await reviewService.createReview(req.user.user_id, req.body)
   res.status(201).json({
     success: true,
     message: 'Gửi đánh giá thành công.',
+    data: review,
+  })
+})
+
+export const updateReview = asyncHandler(async (req, res) => {
+  const review = await reviewService.updateReview(req.user.user_id, req.params.id, req.body)
+  res.json({
+    success: true,
+    message: 'Cập nhật đánh giá thành công.',
     data: review,
   })
 })

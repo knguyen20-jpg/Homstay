@@ -1,6 +1,6 @@
 import { query } from '../config/db.js'
 
-export async function findAll({ city, search, status, ownerId, includeInactive = false } = {}) {
+export async function findAll({ city, search, status, ownerId, staffId, includeInactive = false } = {}) {
   const conditions = []
   const params = []
 
@@ -19,6 +19,13 @@ export async function findAll({ city, search, status, ownerId, includeInactive =
   if (ownerId) {
     params.push(ownerId)
     conditions.push(`h.owner_id = $${params.length}`)
+  }
+
+  if (staffId) {
+    params.push(staffId)
+    conditions.push(
+      `EXISTS (SELECT 1 FROM staff_assignments sa WHERE sa.homestay_id = h.homestay_id AND sa.staff_id = $${params.length})`,
+    )
   }
 
   if (search) {
@@ -41,6 +48,7 @@ export async function findAll({ city, search, status, ownerId, includeInactive =
        h.city,
        h.district,
        h.description,
+       h.image_url,
        h.status,
        COUNT(DISTINCT r.room_id)::int AS room_count,
        MIN(r.price)::numeric(12,2) AS lowest_price,
@@ -71,6 +79,7 @@ export async function findById(homestayId) {
        h.city,
        h.district,
        h.description,
+       h.image_url,
        h.status,
        ROUND(AVG(rv.rating), 1)::float AS avg_rating,
        COUNT(DISTINCT rv.review_id)::int AS review_count
@@ -85,17 +94,17 @@ export async function findById(homestayId) {
   return rows[0] || null
 }
 
-export async function create({ ownerId, name, address, city, district = null, description = null, status = 'active' }) {
+export async function create({ ownerId, name, address, city, district = null, description = null, imageUrl = null, status = 'active' }) {
   const { rows } = await query(
-    `INSERT INTO homestays (owner_id, name, address, city, district, description, status)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO homestays (owner_id, name, address, city, district, description, image_url, status)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      RETURNING *`,
-    [ownerId, name, address, city, district, description, status],
+    [ownerId, name, address, city, district, description, imageUrl, status],
   )
   return rows[0]
 }
 
-export async function update(homestayId, { name, address, city, district, description, status }) {
+export async function update(homestayId, { name, address, city, district, description, imageUrl, hasImageUrl = false, status }) {
   const { rows } = await query(
     `UPDATE homestays
      SET name = COALESCE($2, name),
@@ -103,7 +112,8 @@ export async function update(homestayId, { name, address, city, district, descri
          city = COALESCE($4, city),
          district = COALESCE($5, district),
          description = COALESCE($6, description),
-         status = COALESCE($7, status)
+         image_url = CASE WHEN $7::boolean THEN $8 ELSE image_url END,
+         status = COALESCE($9, status)
      WHERE homestay_id = $1
      RETURNING *`,
     [
@@ -113,6 +123,8 @@ export async function update(homestayId, { name, address, city, district, descri
       city ?? null,
       district ?? null,
       description ?? null,
+      hasImageUrl,
+      imageUrl ?? null,
       status ?? null,
     ],
   )

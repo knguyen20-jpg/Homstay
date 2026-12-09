@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext.jsx'
+import { useAuth } from '../context/useAuth.js'
 import './AuthPage.css'
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -14,17 +14,19 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  const redirectTo = location.state?.from || '/'
+  const customFrom = location.state?.from
 
   useEffect(() => {
-    document.title = 'Đăng nhập — Mộc Stay'
+    document.title = 'Đăng nhập — Homestay Nhà Bống'
   }, [])
 
   useEffect(() => {
     if (user) {
-      navigate(redirectTo, { replace: true })
+      const target =
+        customFrom || (user.role === 'admin' || user.role === 'staff' ? '/admin' : '/')
+      navigate(target, { replace: true })
     }
-  }, [user, navigate, redirectTo])
+  }, [user, navigate, customFrom])
 
   async function onSubmit(event) {
     event.preventDefault()
@@ -40,8 +42,10 @@ export default function LoginPage() {
     setError('')
     setSubmitting(true)
     try {
-      await login({ email, password })
-      navigate(redirectTo, { replace: true })
+      const loggedIn = await login({ email, password })
+      const target =
+        customFrom || (loggedIn?.role === 'admin' || loggedIn?.role === 'staff' ? '/admin' : '/')
+      navigate(target, { replace: true })
     } catch (err) {
       setError(err.message || 'Đăng nhập thất bại.')
     } finally {
@@ -85,7 +89,8 @@ export default function LoginPage() {
         </form>
 
         <p className="auth-alt">
-          Chưa có tài khoản? <Link to="/register">Đăng ký</Link>
+          <Link to="/forgot-password">Quên mật khẩu?</Link> · Chưa có tài khoản?{' '}
+          <Link to="/register">Đăng ký</Link>
         </p>
       </div>
     </section>

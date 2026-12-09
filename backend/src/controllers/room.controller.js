@@ -66,3 +66,11 @@ export const getAmenities = asyncHandler(async (req, res) => {
     data: amenities,
   })
 })
+
+export const getBookedDates = asyncHandler(async (req, res) => {
+  const dates = await roomService.getBookedDates(req.params.id)
+  res.json({
+    success: true,
+    data: dates,
+  })
+})

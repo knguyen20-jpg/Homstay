@@ -23,7 +23,8 @@ export function mapHomestayFromApi(item) {
     address: item.address,
     description: item.description || fallback?.description || '',
     summary: fallback?.summary || item.description || `${item.address}, ${item.city}`,
-    image: item.image || fallback?.image || fallbackHomestayImage(id),
+    image: item.image_url || item.image || fallback?.image || fallbackHomestayImage(id),
+    imageUrl: item.image_url || '',
     status: item.status || 'active',
     roomCount: Number(item.room_count ?? 0),
     lowestPrice: item.lowest_price !== null && item.lowest_price !== undefined ? Number(item.lowest_price) : null,
@@ -57,7 +58,10 @@ export function mapRoomFromApi(item) {
       fallbackRoom?.description ||
       item.room_type_description ||
       `Phòng ${item.room_name} thuộc ${item.homestay_name}, sức chứa ${item.capacity} khách.`,
-    images: fallbackRoom?.images || fallbackRoomImages(id),
+    imageUrl: item.image_url || '',
+    images: item.image_url
+      ? [item.image_url, ...(fallbackRoom?.images || fallbackRoomImages(id))]
+      : fallbackRoom?.images || fallbackRoomImages(id),
     homestay: {
       id: homestayId,
       name: item.homestay_name || fallbackStay?.name || '',

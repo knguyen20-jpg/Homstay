@@ -4,7 +4,8 @@ import { formatPrice } from '../utils/format.js'
 import './HomestayCard.css'
 
 export default function HomestayCard({ homestay }) {
-  const minPrice = homestay.lowestPrice ?? lowestPrice(homestay.id)
+  const minPrice =
+    homestay.lowestPrice !== undefined ? homestay.lowestPrice : lowestPrice(homestay.id)
 
   return (
     <article className="stay-card">
@@ -16,7 +17,9 @@ export default function HomestayCard({ homestay }) {
         <h3>{homestay.name}</h3>
         <p className="stay-summary">{homestay.summary}</p>
         <p className="stay-price">
-          {Number.isFinite(minPrice) ? `Từ ${formatPrice(minPrice)} / đêm` : 'Xem phòng'}
+          {minPrice !== null && Number.isFinite(minPrice)
+            ? `Từ ${formatPrice(minPrice)} / đêm`
+            : 'Chưa có phòng'}
         </p>
       </Link>
     </article>

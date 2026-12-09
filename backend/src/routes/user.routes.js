@@ -11,7 +11,10 @@ router.put('/profile', userController.updateProfile)
 router.put('/password', userController.changePassword)
 
 router.get('/', authorize('admin'), userController.listUsers)
+router.post('/', authorize('admin'), userController.createUserByAdmin)
 router.get('/:id', authorize('admin'), userController.getUserById)
+router.put('/:id', authorize('admin'), userController.updateUserByAdmin)
 router.patch('/:id', authorize('admin'), userController.updateUserByAdmin)
+router.delete('/:id', authorize('admin'), userController.deleteUserByAdmin)
 
 export default router

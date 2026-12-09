@@ -4,6 +4,7 @@ import { authenticate, authorize } from '../middlewares/auth.middleware.js'
 
 const router = Router()
 
+router.get('/active', promotionController.listActivePromotions)
 router.get('/validate', promotionController.validatePromotion)
 router.get('/', authenticate, authorize('admin'), promotionController.listPromotions)
 router.post('/', authenticate, authorize('admin'), promotionController.createPromotion)
