@@ -58,7 +58,7 @@ export default function ProfilePage() {
   }, [])
 
   const reloadBookings = useCallback(async () => {
-    if (!user) return
+    if (!user || isStaffOrAdmin) return
     try {
       const res = await bookingApi.myBookings()
       setBookingsState({ loadedFor: user.user_id, items: res.data || [], error: '' })
@@ -69,10 +69,10 @@ export default function ProfilePage() {
         error: err.message || 'Không thể tải danh sách đơn đặt phòng.',
       }))
     }
-  }, [user])
+  }, [user, isStaffOrAdmin])
 
   useEffect(() => {
-    if (!user) return undefined
+    if (!user || isStaffOrAdmin) return undefined
     let active = true
     Promise.all([
       bookingApi.myBookings(),
@@ -95,7 +95,7 @@ export default function ProfilePage() {
     return () => {
       active = false
     }
-  }, [user])
+  }, [user, isStaffOrAdmin])
 
   useEffect(() => {
     if (!favKey) return undefined
@@ -121,7 +121,7 @@ export default function ProfilePage() {
   const fullName = profileDraft?.fullName ?? user?.full_name ?? ''
   const phone = profileDraft?.phone ?? user?.phone ?? ''
   const bookings = bookingsState.items
-  const showBookingsTab = !isStaffOrAdmin || bookings.length > 0
+  const showBookingsTab = !isStaffOrAdmin
   const tab = selectedTab ?? (showBookingsTab ? 'bookings' : 'account')
   const bookingsLoading = Boolean(user) && bookingsState.loadedFor !== user.user_id
   const bookingsErr = bookingsState.error
@@ -302,7 +302,7 @@ export default function ProfilePage() {
         </button>
       </div>
 
-      {tab === 'bookings' ? (
+      {tab === 'bookings' && !isStaffOrAdmin ? (
         <div className="item-list">
           {bookings.length > 0 && (
             <div className="filter-row">

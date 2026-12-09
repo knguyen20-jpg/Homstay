@@ -19,6 +19,7 @@ const adminLinks = [
   { tab: 'rooms', label: 'Phòng' },
   { tab: 'services', label: 'Dịch vụ' },
   { tab: 'promotions', label: 'Khuyến mãi' },
+  { tab: 'reviews', label: 'Đánh giá' },
 ]
 
 const staffLinks = [

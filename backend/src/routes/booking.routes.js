@@ -7,7 +7,7 @@ const router = Router()
 router.use(authenticate)
 
 router.post('/', authorize('customer'), bookingController.createBooking)
-router.get('/my', bookingController.getMyBookings)
+router.get('/my', authorize('customer'), bookingController.getMyBookings)
 router.get('/', authorize('admin', 'staff'), bookingController.getAllBookings)
 router.get('/:id', bookingController.getBookingDetail)
 router.patch('/:id/cancel', bookingController.cancelBooking)
